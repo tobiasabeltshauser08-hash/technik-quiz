@@ -1,0 +1,8 @@
+{
+  "name": "technik-quiz",
+  "private": true,
+  "scripts": {
+    "test": "node tests/questions.test.js",
+    "build:questions": "node tools/build-questions.js"
+  }
+}
