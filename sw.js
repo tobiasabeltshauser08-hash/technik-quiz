@@ -1,6 +1,6 @@
 // Service Worker: speichert die App, damit sie auch offline läuft.
 // Nach Änderungen an den Dateien die Versionsnummer erhöhen.
-const CACHE = 'technik-quiz-v1';
+const CACHE = 'technik-quiz-v2';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'js/app.js', 'js/questions.js', 'js/generators.js',

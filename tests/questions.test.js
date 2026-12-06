@@ -71,6 +71,15 @@ for (const g of GEN.GENERATORS) {
 test("Generatoren: ≥ 500 Seeds pro Generator ohne Fehler (sofern so viele Varianten)", () => {
   for (const g of GEN.GENERATORS) for (let i = 0; i < Math.min(500, g.n); i++) checkQuestion(GEN.makeQuestion(g.id, i), g.id + ":" + i);
 });
+// Rechenwege und Antworten ohne rohe Vorzeichen: kein „+ -x“, „− (-x)“, „--“, „(-3“, kein ASCII-Minus vor Zahlen,
+// kein „+ −x“, „− −x“, „− (−x)“ und keine Klammer um eine positive Zahl nach Minus („− (16)“)
+const UGLY = [/\+ ?-/, /− ?\(-/, /--/, /\(-\d/, /(^|[\s(=\/·,:])-\d/, /\+ ?−/, /[-−] ?−\d/, /− ?\(−/, /− \(\d+\)/];
+test("Generatoren: saubere Vorzeichen in Frage, Antworten und Erklärung (je 500 Varianten)", () => {
+  for (const g of GEN.GENERATORS) for (let i = 0; i < Math.min(500, g.n); i++) {
+    const x = GEN.makeQuestion(g.id, i);
+    for (const t of [x.q, x.e].concat(x.a)) for (const p of UGLY) assert.ok(!p.test(t), g.id + ":" + i + " Muster " + p + " in „" + t + "“");
+  }
+});
 test("Generatoren: ungültige IDs liefern null", () => {
   assert.strictEqual(GEN.fromId("g:gibtsnicht:1"), null);
   assert.strictEqual(GEN.fromId("g:m-det2:999999"), null);

@@ -72,6 +72,10 @@ function fmt(x, sig) {
   return (neg ? "−" : "") + s;
 }
 const int = n => (n < 0 ? "−" : "") + group(String(Math.abs(n)));
+// Summe vorzeichenrichtig ausschreiben: [12, -4, 6] → "12 − 4 + 6"
+const sum = terms => terms.map((t, k) => k === 0 ? int(t) : (t < 0 ? " − " : " + ") + int(Math.abs(t))).join("");
+// Faktor im Produkt: negative Zahlen in Klammern
+const fac = n => n < 0 ? "(" + int(n) + ")" : int(n);
 function frac(p, q) {
   if (q < 0) { p = -p; q = -q; }
   const g = gcd(p, q) || 1;
@@ -141,7 +145,7 @@ gen({ id: "m-abl-poly", f: "Mathe", d: 1, sizes: [8, 6, 9], make(i) {
   const right = poly([[a * n, n - 1], [b, 0]]);
   return build(this.id, i, q, right, [
     poly([[a * n, n], [b, 0]]), poly([[a, n - 1], [b, 0]]), poly([[a * n, n - 1]]), poly([[a * n, n - 1], [b, 1]]),
-  ], "Potenzregel (xⁿ)' = n·xⁿ⁻¹, die Ableitung von " + poly([[b, 1]]) + " ist " + b + ".", [poly([[a * n, n - 1], [-b, 0]])]);
+  ], "Potenzregel (xⁿ)' = n·xⁿ⁻¹: (" + poly([[a, n]]) + ")' = " + poly([[a * n, n - 1]]) + " und (" + poly([[b, 1]]) + ")' = " + b + ", also f'(x) = " + right + ".", [poly([[a * n, n - 1], [-b, 0]])]);
 } });
 
 gen({ id: "m-abl-wert", f: "Mathe", d: 2, sizes: [9, 11, 5], make(i) {
@@ -160,7 +164,7 @@ gen({ id: "m-integral", f: "Mathe", d: 2, sizes: [9, 9, 6], make(i) {
   const v = a * u * u / 2 + b * u;
   const f = x => fmt(x, 4);
   return build(this.id, i, q, f(v), [f(a * u * u + b * u), f(a * u + b), f(a * u * u / 2), f(a * u * u / 2 + b)],
-    "Stammfunktion F(x) = " + fmt(a / 2, 4) + "·x² + " + b + "x, also F(" + u + ") − F(0) = " + f(v) + ".", [f(v + 1), f(v * 2)]);
+    "Stammfunktion F(x) = " + (a === 2 ? "" : fmt(a / 2, 4)) + "x² + " + poly([[b, 1]]) + ", also F(" + u + ") − F(0) = " + (a === 2 ? "" : fmt(a / 2, 4) + "·") + u * u + " + " + b + "·" + u + " = " + f(v) + ".", [f(v + 1), f(v * 2)]);
 } });
 
 const NZ9 = [-9, -8, -7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -179,7 +183,7 @@ gen({ id: "m-kmul", f: "Mathe", d: 2, sizes: [5, 8, 5, 8], make(i) {
   const q = "Was ergibt (" + cplx(a, b) + ")·(" + cplx(c, d) + ")?";
   const re = a * c - b * d, im = a * d + b * c;
   return build(this.id, i, q, cplx(re, im), [cplx(a * c + b * d, im), cplx(a * c, b * d), cplx(re, a * d - b * c), cplx(a * c - b * d, -im)],
-    "Ausmultiplizieren mit i² = −1: (" + a * c + " − (" + b * d + ")) + (" + a * d + " + " + b * c + ")i.", [cplx(re + 1, im), cplx(re, im + 1)]);
+    "Mit i² = −1: Realteil a·c − b·d = " + sum([a * c, -b * d]) + " = " + int(re) + ", Imaginärteil a·d + b·c = " + sum([a * d, b * c]) + " = " + int(im) + ".", [cplx(re + 1, im), cplx(re, im + 1)]);
 } });
 
 gen({ id: "m-det2", f: "Mathe", d: 1, sizes: [9, 11, 11, 9], make(i) {
@@ -188,7 +192,7 @@ gen({ id: "m-det2", f: "Mathe", d: 1, sizes: [9, 11, 11, 9], make(i) {
   const q = "Welche Determinante hat die Matrix [[" + int(a) + ", " + int(b) + "], [" + int(c) + ", " + int(d) + "]]?";
   const v = a * d - b * c;
   return build(this.id, i, q, int(v), [int(a * d + b * c), int(b * c - a * d), int(a * b - c * d), int(a * c - b * d)],
-    "det = a·d − b·c = " + a * d + " − (" + b * c + ") = " + int(v) + ".", [int(v + 1), int(v - 1), int(v + 2)]);
+    "a·d = " + int(a * d) + ", b·c = " + int(b * c) + ", also det = a·d − b·c = " + sum([a * d, -b * c]) + " = " + int(v) + ".", [int(v + 1), int(v - 1), int(v + 2)]);
 } });
 
 gen({ id: "m-det3", f: "Mathe", d: 3, n: 300, make(i) {
@@ -199,7 +203,7 @@ gen({ id: "m-det3", f: "Mathe", d: 3, n: 300, make(i) {
   const v = pos - neg;
   const q = "Welche Determinante hat [[" + [a, b, c].map(int).join(", ") + "], [" + [d, e, f].map(int).join(", ") + "], [" + [g, h, k].map(int).join(", ") + "]]?";
   return build(this.id, i, q, int(v), [int(pos + neg), int(-v), int(pos), int(v + 2 * a * f * h)],
-    "Sarrus: (" + int(pos) + ") − (" + int(neg) + ") = " + int(v) + ".", [int(v + 1), int(v - 1), int(v + 2)]);
+    "Sarrus: Hauptdiagonalen ergeben " + int(pos) + ", Nebendiagonalen " + int(neg) + ". det = " + sum([pos, -neg]) + " = " + int(v) + ".", [int(v + 1), int(v - 1), int(v + 2)]);
 } });
 
 gen({ id: "m-skalar", f: "Mathe", d: 1, n: 400, make(i) {
@@ -210,7 +214,7 @@ gen({ id: "m-skalar", f: "Mathe", d: 1, n: 400, make(i) {
   const q = "Was ergibt das Skalarprodukt " + vec(u) + " · " + vec(w) + "?";
   return build(this.id, i, q, int(v), [int(u[0] * w[0] + u[1] * w[1]), int(Math.abs(u[0] * w[0]) + Math.abs(u[1] * w[1]) + Math.abs(u[2] * w[2])),
     int(u[0] + w[0] + u[1] + w[1] + u[2] + w[2]), int(v - 2 * u[2] * w[2])],
-    "Komponentenweise multiplizieren und addieren: " + u.map((x, j) => int(x) + "·" + (w[j] < 0 ? "(" + int(w[j]) + ")" : int(w[j]))).join(" + ") + " = " + int(v) + ".", [int(v + 1), int(v - 1), int(-v)]);
+    "Komponentenweise multiplizieren und addieren: " + u.map((x, j) => fac(x) + "·" + fac(w[j])).join(" + ") + " = " + sum(u.map((x, j) => x * w[j])) + " = " + int(v) + ".", [int(v + 1), int(v - 1), int(-v)]);
 } });
 
 const PAIRS = [];
@@ -221,7 +225,7 @@ gen({ id: "m-quadr", f: "Mathe", d: 2, sizes: [PAIRS.length, 3], make(i) {
   const q = "Welche Lösungen hat " + poly([[k, 2], [-k * (r1 + r2), 1], [k * r1 * r2, 0]]) + " = 0?";
   const L = (x, y) => { const s = [x, y].sort((m, n) => m - n); return "x₁ = " + int(s[0]) + ", x₂ = " + int(s[1]); };
   return build(this.id, i, q, L(r1, r2), [L(-r1, -r2), L(r1, -r2), L(-r1, r2), L(r1 - 1, r2 + 1)],
-    "Faktorisiert: " + (k > 1 ? k + "·" : "") + "(x " + (r1 < 0 ? "+ " + -r1 : "− " + r1) + ")(x " + (r2 < 0 ? "+ " + -r2 : "− " + r2) + ") = 0.",
+    "Faktorisiert: " + (k > 1 ? k + "·" : "") + "(" + poly([[1, 1], [-r1, 0]]) + ")(" + poly([[1, 1], [-r2, 0]]) + ") = 0, also " + L(r1, r2) + ". Probe mit Vieta: x₁ + x₂ = " + int(r1 + r2) + ", x₁·x₂ = " + int(r1 * r2) + ".",
     [L(r1 + 1, r2 + 1), L(r1 - 1, r2 - 1), L(r1 + 2, r2)]);
 } });
 
@@ -246,7 +250,7 @@ gen({ id: "m-grenz", f: "Mathe", d: 2, sizes: [9, 9, 3, 3], make(i) {
   const right = n < m ? "0" : n > m ? "∞" : frac(a, b);
   const e = n < m ? "Der Nenner wächst schneller (höhere Potenz), der Bruch geht gegen 0."
     : n > m ? "Der Zähler hat die höhere Potenz, der Bruch wächst über alle Grenzen."
-    : "Gleiche höchste Potenz: Quotient der Leitkoeffizienten " + a + "/" + b + ".";
+    : "Gleiche höchste Potenz: Grenzwert = Quotient der Leitkoeffizienten " + a + "/" + b + (frac(a, b) === a + "/" + b ? "" : " = " + frac(a, b)) + ".";
   return build(this.id, i, q, right, [frac(a, b), "0", "∞", frac(b, a), "1", "−∞", frac(3, 2)].filter(x => x !== right), e);
 } });
 
@@ -256,7 +260,7 @@ gen({ id: "m-grenz-sin", f: "Mathe", d: 2, sizes: [12, 12], make(i) {
   const q = "Welchen Wert hat lim(x→0) sin(" + (a === 1 ? "" : a) + "x)/(" + (b === 1 ? "" : b) + "x)?";
   const right = frac(a, b);
   return build(this.id, i, q, right, [frac(b, a), "1", "0", "∞", int(a * b), frac(a + 1, b)].filter(x => x !== right),
-    "sin(ax) ≈ ax für kleine x, also (" + a + "x)/(" + b + "x) = " + right + ".");
+    "Für kleine x gilt sin(ax) ≈ ax, also (" + poly([[a, 1]]) + ")/(" + poly([[b, 1]]) + ") = " + right + ".");
 } });
 
 // ===== Physik =====
@@ -265,7 +269,7 @@ gen({ id: "p-geschw", f: "Physik", d: 1, sizes: [12, 20], make(i) {
   const [ia, it] = decode(spread(i, 240), this.sizes);
   const a = ACC[ia], t = it + 1;
   const q = "Ein Fahrzeug beschleunigt aus dem Stand gleichmäßig mit " + fmt(a) + " m/s². Welche Geschwindigkeit hat es nach " + t + " s?";
-  return num(this.id, i, q, a * t, [a * t / 2, a * t * t, a / t, a + t], "m/s", "v = a·t = " + fmt(a) + " · " + t + " m/s = " + fmt(a * t) + " m/s.");
+  return num(this.id, i, q, a * t, [a * t / 2, a * t * t, a / t, a + t], "m/s", "v = a·t = " + fmt(a) + " m/s² · " + t + " s = " + fmt(a * t) + " m/s.");
 } });
 
 gen({ id: "p-weg", f: "Physik", d: 1, sizes: [12, 20], make(i) {
@@ -273,7 +277,7 @@ gen({ id: "p-weg", f: "Physik", d: 1, sizes: [12, 20], make(i) {
   const a = ACC[ia], t = it + 1;
   const q = "Ein Fahrzeug beschleunigt aus dem Stand " + t + " s lang mit " + fmt(a) + " m/s². Welchen Weg legt es zurück?";
   const v = a * t * t / 2;
-  return num(this.id, i, q, v, [a * t * t, a * t / 2, a * t], "m", "s = ½·a·t² = ½ · " + fmt(a) + " · " + t * t + " m = " + fmt(v, 4) + " m.", { sig: 4 });
+  return num(this.id, i, q, v, [a * t * t, a * t / 2, a * t], "m", "s = ½·a·t² = ½ · " + fmt(a) + " m/s² · (" + t + " s)² = " + fmt(v, 4) + " m.", { sig: 4 });
 } });
 
 gen({ id: "p-kraft", f: "Physik", d: 1, sizes: [30, 10, 2], make(i) {
@@ -291,28 +295,28 @@ gen({ id: "p-ekin", f: "Physik", d: 1, sizes: [20, 25], make(i) {
   const [im, iv] = decode(spread(i, 500), this.sizes);
   const m = im + 1, v = iv + 1, E = m * v * v / 2;
   const q = "Welche kinetische Energie hat ein Körper mit " + m + " kg bei " + v + " m/s?";
-  return num(this.id, i, q, E, [m * v * v, m * v / 2, m * v], "J", "E = ½·m·v² = ½ · " + m + " · " + v * v + " J = " + fmt(E, 4) + " J.", { sig: 4 });
+  return num(this.id, i, q, E, [m * v * v, m * v / 2, m * v], "J", "E = ½·m·v² = ½ · " + m + " kg · (" + v + " m/s)² = " + fmt(E, 4) + " J.", { sig: 4 });
 } });
 
 gen({ id: "p-epot", f: "Physik", d: 1, sizes: [20, 25], make(i) {
   const [im, ih] = decode(spread(i, 500), this.sizes);
   const m = im + 1, h = ih + 1, E = m * 9.81 * h;
   const q = "Welche potentielle Energie gewinnt eine Masse von " + m + " kg, die um " + h + " m angehoben wird (g = 9,81 m/s²)?";
-  return num(this.id, i, q, E, [m * h, E / 2, m * 9.81, m * 9.81 * h * h], "J", "E = m·g·h = " + m + " · 9,81 · " + h + " J ≈ " + fmt(E, 4) + " J.", { sig: 4 });
+  return num(this.id, i, q, E, [m * h, E / 2, m * 9.81, m * 9.81 * h * h], "J", "E = m·g·h = " + m + " kg · 9,81 m/s² · " + h + " m ≈ " + fmt(E, 4) + " J.", { sig: 4 });
 } });
 
 gen({ id: "p-impuls", f: "Physik", d: 1, sizes: [30, 20], make(i) {
   const [im, iv] = decode(spread(i, 600), this.sizes);
   const m = im + 1, v = iv + 1;
   const q = "Welchen Impuls hat ein Körper mit " + m + " kg und " + v + " m/s?";
-  return num(this.id, i, q, m * v, [m * v * v / 2, m * v * v, m / v], "kg·m/s", "p = m·v = " + m + " · " + v + " kg·m/s = " + m * v + " kg·m/s.", { sig: 4 });
+  return num(this.id, i, q, m * v, [m * v * v / 2, m * v * v, m / v], "kg·m/s", "p = m·v = " + m + " kg · " + v + " m/s = " + m * v + " kg·m/s.", { sig: 4 });
 } });
 
 gen({ id: "p-leistung", f: "Physik", d: 1, sizes: [50, 20], make(i) {
   const [iw, it] = decode(spread(i, 1000), this.sizes);
   const W = (iw + 1) * 120, t = it + 1, P = W / t;
   const q = "Eine Arbeit von " + int(W) + " J wird in " + t + " s verrichtet. Wie groß ist die mittlere Leistung?";
-  return num(this.id, i, q, P, [W * t, t / W * 1000, W / 60], "W", "P = W/t = " + int(W) + " J / " + t + " s ≈ " + fmt(P) + " W.");
+  return num(this.id, i, q, P, [W * t, t / W * 1000, W / 60], "W", "P = W/t = " + int(W) + " J / " + t + " s " + (Number.isInteger(P) ? "=" : "≈") + " " + fmt(P) + " W.");
 } });
 
 // ===== Technische Mechanik =====
@@ -323,7 +327,7 @@ gen({ id: "tm-hebel", f: "Technische Mechanik", d: 1, sizes: [30, 20, 13], make(
   if (Math.abs(a1 - a2) < 1e-9) return this.make2(i, F1, a1);
   const q = "Am Hebel wirkt " + F1 + " N im Abstand " + fmt(a1) + " m vom Drehpunkt. Welche Gegenkraft im Abstand " + fmt(a2) + " m hält das Gleichgewicht?";
   const v = F1 * a1 / a2;
-  return num(this.id, i, q, v, [F1 * a2 / a1, F1 * a1 * a2, F1 * a1], "N", "Momentengleichgewicht: F₂ = F₁·a₁/a₂ = " + F1 + " · " + fmt(a1) + " / " + fmt(a2) + " N ≈ " + fmt(v) + " N.");
+  return num(this.id, i, q, v, [F1 * a2 / a1, F1 * a1 * a2, F1 * a1], "N", "Momentengleichgewicht F₁·a₁ = F₂·a₂ ⇒ F₂ = " + F1 + " N · " + fmt(a1) + " m / " + fmt(a2) + " m ≈ " + fmt(v) + " N.");
 }, make2(i, F1, a1) {
   const q = "Am Hebel wirkt " + F1 + " N im Abstand " + fmt(a1) + " m vom Drehpunkt. Wie groß ist das Moment um den Drehpunkt?";
   return num(this.id, i, q, F1 * a1, [F1 / a1, F1 * a1 * a1, F1 + a1], "N·m", "M = F·a = " + F1 + " N · " + fmt(a1) + " m = " + fmt(F1 * a1) + " N·m.");
@@ -352,7 +356,7 @@ gen({ id: "tm-hooke", f: "Technische Mechanik", d: 2, sizes: [26, 8, 2], make(i)
   const E = im ? 70000 : 210000, E2 = im ? 210000 : 70000, mat = im ? "Aluminiumstab (E = 70 000 N/mm²)" : "Stahlstab (E = 210 000 N/mm²)";
   const v = s / E * L * 1000;
   const q = "Ein " + mat + " der Länge " + fmt(L) + " m wird mit σ = " + s + " N/mm² auf Zug belastet. Um wie viel wird er länger?";
-  return num(this.id, i, q, v, [v * 10, v / 10, s / E2 * L * 1000, s / E * L], "mm", "ε = σ/E = " + fmt(s / E) + ", Δl = ε·l ≈ " + fmt(v) + " mm.");
+  return num(this.id, i, q, v, [v * 10, v / 10, s / E2 * L * 1000, s / E * L], "mm", "ε = σ/E = " + s + "/" + int(E) + " = " + fmt(s / E) + ", Δl = ε·l = " + fmt(s / E) + " · " + int(L * 1000) + " mm ≈ " + fmt(v) + " mm.");
 } });
 
 // ===== Strömungsmechanik =====
@@ -361,7 +365,7 @@ gen({ id: "st-hydro", f: "Strömungsmechanik", d: 1, sizes: [8, 50], make(i) {
   const [ir, ih] = decode(spread(i, 400), this.sizes);
   const rho = RHO[ir], h = ih + 1, v = rho * 9.81 * h / 1000;
   const q = "Welcher hydrostatische Überdruck herrscht in " + h + " m Tiefe einer Flüssigkeit mit ρ = " + int(rho) + " kg/m³ (g = 9,81 m/s²)?";
-  return num(this.id, i, q, v, [rho * h / 1000, v * 1000, v / 100, v / 2], "kPa", "p = ρ·g·h = " + int(rho) + " · 9,81 · " + h + " Pa ≈ " + fmt(v) + " kPa.");
+  return num(this.id, i, q, v, [rho * h / 1000, v * 1000, v / 100, v / 2], "kPa", "p = ρ·g·h = " + int(rho) + " kg/m³ · 9,81 m/s² · " + h + " m ≈ " + fmt(v * 1000, 4) + " Pa ≈ " + fmt(v) + " kPa.");
 } });
 
 const D1 = [20, 25, 30, 40, 50, 60, 80, 100], D2 = [12, 15, 18, 22, 35, 45, 70], V1 = [0.5, 1, 1.5, 2, 2.5, 3];
@@ -369,7 +373,7 @@ gen({ id: "st-konti", f: "Strömungsmechanik", d: 2, sizes: [8, 7, 6], make(i) {
   const [a, b, c] = decode(spread(i, 336), this.sizes);
   const d1 = D1[a], d2 = D2[b], v1 = V1[c], v2 = v1 * (d1 / d2) * (d1 / d2);
   const q = "Wasser strömt mit " + fmt(v1) + " m/s durch ein Rohr mit d = " + d1 + " mm, das auf d = " + d2 + " mm übergeht. Wie schnell strömt es dort?";
-  return num(this.id, i, q, v2, [v1 * d1 / d2, v1 * (d2 / d1) * (d2 / d1), v1 * d2 / d1], "m/s", "A₁·v₁ = A₂·v₂ ⇒ v₂ = v₁·(d₁/d₂)² ≈ " + fmt(v2) + " m/s.");
+  return num(this.id, i, q, v2, [v1 * d1 / d2, v1 * (d2 / d1) * (d2 / d1), v1 * d2 / d1], "m/s", "A₁·v₁ = A₂·v₂ ⇒ v₂ = v₁·(d₁/d₂)² = " + fmt(v1) + " m/s · (" + d1 + "/" + d2 + ")² ≈ " + fmt(v2) + " m/s.");
 } });
 
 const FLU = [["Wasser", 1000], ["Meerwasser", 1025], ["Ethanol", 789], ["Glycerin", 1260], ["Öl", 900]];
@@ -377,7 +381,7 @@ gen({ id: "st-auftrieb", f: "Strömungsmechanik", d: 2, sizes: [60, 5], make(i) 
   const [iv, ifl] = decode(spread(i, 300), this.sizes);
   const V = iv + 1, [name, rho] = FLU[ifl], v = rho * 9.81 * V / 1000;
   const q = "Ein Körper mit " + V + " Liter Volumen ist ganz in " + name + " (ρ = " + int(rho) + " kg/m³) eingetaucht. Wie groß ist die Auftriebskraft (g = 9,81 m/s²)?";
-  return num(this.id, i, q, v, [rho * V / 1000, v * 1000, rho * 9.81 * V], "N", "F_A = ρ·g·V = " + int(rho) + " · 9,81 · " + fmt(V / 1000) + " N ≈ " + fmt(v) + " N.");
+  return num(this.id, i, q, v, [rho * V / 1000, v * 1000, rho * 9.81 * V], "N", "F_A = ρ·g·V = " + int(rho) + " kg/m³ · 9,81 m/s² · " + fmt(V / 1000) + " m³ ≈ " + fmt(v) + " N.");
 } });
 
 // ===== Elektrotechnik =====
@@ -426,12 +430,12 @@ gen({ id: "e-leistung", f: "Elektrotechnik", d: 2, n: 312, make(i) {
     const [ii, ir] = decode(spread(i - 96, 120), [10, 12]);
     const I = IA[ii + 2], R = RP[ir];
     const q = "Durch einen Widerstand von " + R + " Ω fließen " + fmt(I) + " A. Welche Leistung wird in Wärme umgesetzt?";
-    return num(this.id, i, q, I * I * R, [I * R, I * I / R, I * R * R], "W", "P = I²·R = " + fmt(I * I) + " · " + R + " W = " + fmt(I * I * R) + " W.");
+    return num(this.id, i, q, I * I * R, [I * R, I * I / R, I * R * R], "W", "P = I²·R = (" + fmt(I) + " A)² · " + R + " Ω = " + fmt(I * I * R) + " W.");
   }
   const [iu, ir] = decode(spread(i - 216, 96), [8, 12]);
   const U = UV[iu], R = RP[ir];
   const q = "An einem Widerstand von " + R + " Ω liegen " + U + " V. Welche Leistung wird umgesetzt?";
-  return num(this.id, i, q, U * U / R, [U / R, U * R, U * U * R / 1000], "W", "P = U²/R = " + U * U + " / " + R + " W ≈ " + fmt(U * U / R) + " W.");
+  return num(this.id, i, q, U * U / R, [U / R, U * R, U * U * R / 1000], "W", "P = U²/R = (" + U + " V)² / " + R + " Ω ≈ " + fmt(U * U / R) + " W.");
 } });
 
 const CUF = [1, 2.2, 4.7, 10, 22, 47, 100, 220, 470, 1000];
@@ -444,11 +448,11 @@ gen({ id: "e-kond", f: "Elektrotechnik", d: 2, n: 200, make(i) {
     if (mode === 0) {
       const q = "Welche Ladung speichert ein Kondensator mit " + fmt(C) + " µF bei " + U + " V?";
       const v = Cf * U * 1000;
-      return num(this.id, i, q, v, [v * 1000, Cf / U * 1000, v / 2], "mC", "Q = C·U = " + fmt(C) + "·10⁻⁶ F · " + U + " V = " + fmt(v) + " mC.");
+      return num(this.id, i, q, v, [v * 1000, Cf / U * 1000, v / 2], "mC", "Q = C·U = " + fmt(C) + " µF · " + U + " V = " + fmt(C * U) + " µC = " + fmt(v) + " mC.");
     }
     const v = 0.5 * Cf * U * U * 1000;
     const q = "Welche Energie speichert ein Kondensator mit " + fmt(C) + " µF bei " + U + " V?";
-    return num(this.id, i, q, v, [v * 2, Cf * U * 1000 / 2, v * 1000], "mJ", "W = ½·C·U² = ½ · " + fmt(C) + "·10⁻⁶ · " + U * U + " J = " + fmt(v) + " mJ.");
+    return num(this.id, i, q, v, [v * 2, Cf * U * 1000 / 2, v * 1000], "mJ", "W = ½·C·U² = ½ · " + fmt(C) + " µF · (" + U + " V)² = " + fmt(v) + " mJ.");
   }
   const [ir, ic] = decode(spread(i - 100, 100), [10, 10]);
   const R = RT[ir], C = CUF[ic], tau = R * C * 1e-6 * 1000;
@@ -462,7 +466,7 @@ gen({ id: "e-teiler", f: "Elektrotechnik", d: 2, sizes: [6, 10, 10], make(i) {
   const [iu, a, b] = decode(spread(i, 600), this.sizes);
   const U = UT[iu], R1 = RD[a], R2 = RD[b], v = U * R2 / (R1 + R2);
   const q = "Ein unbelasteter Spannungsteiler (R₁ = " + ohm(R1) + ", R₂ = " + ohm(R2) + ") liegt an " + U + " V. Welche Spannung fällt an R₂ ab?";
-  return num(this.id, i, q, v, [U * R1 / (R1 + R2), U * R2 / R1, U / 2, U - U * R1 / R2], "V", "U₂ = U·R₂/(R₁ + R₂) = " + U + " V · " + R2 + "/" + (R1 + R2) + " ≈ " + fmt(v) + " V.");
+  return num(this.id, i, q, v, [U * R1 / (R1 + R2), U * R2 / R1, U / 2, U - U * R1 / R2], "V", "U₂ = U·R₂/(R₁ + R₂) = " + U + " V · " + R2 + " Ω / " + int(R1 + R2) + " Ω ≈ " + fmt(v) + " V.");
 } });
 
 // ===== Thermodynamik =====
@@ -473,7 +477,7 @@ gen({ id: "t-waerme", f: "Thermodynamik", d: 1, sizes: [5, 10, 10], make(i) {
   const [is, im, it] = decode(spread(i, 500), this.sizes);
   const [name, c] = STOFF[is], m = MKG[im], dT = DT[it], v = m * c * dT;
   const q = "Wie viel Wärme braucht man, um " + fmt(m) + " kg " + name + " (c = " + fmt(c) + " kJ/(kg·K)) um " + dT + " K zu erwärmen?";
-  return num(this.id, i, q, v, [m * c, m * c * (dT + 273.15), v * 1000, c * dT / m], "kJ", "Q = m·c·ΔT = " + fmt(m) + " · " + fmt(c) + " · " + dT + " kJ ≈ " + fmt(v) + " kJ.");
+  return num(this.id, i, q, v, [m * c, m * c * (dT + 273.15), v * 1000, c * dT / m], "kJ", "Q = m·c·ΔT = " + fmt(m) + " kg · " + fmt(c) + " kJ/(kg·K) · " + dT + " K ≈ " + fmt(v) + " kJ.");
 } });
 
 gen({ id: "t-gas", f: "Thermodynamik", d: 2, n: 450, make(i) {
@@ -483,7 +487,7 @@ gen({ id: "t-gas", f: "Thermodynamik", d: 2, n: 450, make(i) {
     const p1 = [1, 2, 3, 5, 10][ip], V1 = [2, 3, 4, 5, 6, 8][a], V2 = [0.5, 1, 1.5, 2.5, 10][b];
     const v = p1 * V1 / V2;
     const q = "Ein ideales Gas (" + p1 + " bar, " + V1 + " l) wird isotherm auf " + fmt(V2) + " l gebracht. Welcher Druck stellt sich ein?";
-    return num(this.id, i, q, v, [p1 * V2 / V1, p1, p1 * V1 * V2], "bar", "Isotherm: p₁·V₁ = p₂·V₂ ⇒ p₂ = " + p1 + " · " + V1 + "/" + fmt(V2) + " bar ≈ " + fmt(v) + " bar.");
+    return num(this.id, i, q, v, [p1 * V2 / V1, p1, p1 * V1 * V2], "bar", "Isotherm: p₁·V₁ = p₂·V₂ ⇒ p₂ = " + p1 + " bar · " + V1 + " l / " + fmt(V2) + " l ≈ " + fmt(v) + " bar.");
   }
   const [ip, a, b] = decode(spread(j, 150), [5, 5, 6]);
   const t1 = [0, 10, 20, 27, 50][a], t2 = [60, 100, 127, 150, 200, 327][b];
@@ -492,12 +496,12 @@ gen({ id: "t-gas", f: "Thermodynamik", d: 2, n: 450, make(i) {
     const p1 = [1, 2, 3, 5, 10][ip], v = p1 * T2 / T1;
     const q = "Ein Gas in einem starren Behälter (" + p1 + " bar, " + t1 + " °C) wird auf " + t2 + " °C erwärmt. Welcher Druck stellt sich ein?";
     return num(this.id, i, q, v, [t1 ? p1 * t2 / t1 : p1 * t2 / 10, p1 * T1 / T2, p1 + (t2 - t1) / 100], "bar",
-      "Isochor: p/T = konstant mit T in Kelvin: p₂ = " + p1 + " · " + fmt(T2, 5) + "/" + fmt(T1, 5) + " bar ≈ " + fmt(v) + " bar.");
+      "Isochor: p/T = konstant, T in Kelvin: p₂ = " + p1 + " bar · " + fmt(T2, 6) + " K / " + fmt(T1, 6) + " K ≈ " + fmt(v) + " bar.");
   }
   const V1 = [1, 2, 5, 10, 20][ip], v = V1 * T2 / T1;
   const q = "Ein ideales Gas (" + V1 + " l, " + t1 + " °C) wird bei konstantem Druck auf " + t2 + " °C erwärmt. Welches Volumen nimmt es ein?";
   return num(this.id, i, q, v, [t1 ? V1 * t2 / t1 : V1 * t2 / 10, V1 * T1 / T2, V1 + (t2 - t1) / 100], "l",
-    "Isobar: V/T = konstant mit T in Kelvin: V₂ = " + V1 + " · " + fmt(T2, 5) + "/" + fmt(T1, 5) + " l ≈ " + fmt(v) + " l.");
+    "Isobar: V/T = konstant, T in Kelvin: V₂ = " + V1 + " l · " + fmt(T2, 6) + " K / " + fmt(T1, 6) + " K ≈ " + fmt(v) + " l.");
 } });
 
 gen({ id: "t-carnot", f: "Thermodynamik", d: 2, n: 168, make(i) {
@@ -507,13 +511,13 @@ gen({ id: "t-carnot", f: "Thermodynamik", d: 2, n: 168, make(i) {
     const v = (1 - Tk / Tw) * 100;
     const q = "Welchen Carnot-Wirkungsgrad hat eine Wärmekraftmaschine zwischen " + tw + " °C und " + tk + " °C?";
     const f = x => fmt(x, 3);
-    return num(this.id, i, q, v, [(1 - tk / tw) * 100, Tk / Tw * 100, (Tw - Tk) / Tk * 100], "%", "η = 1 − T_k/T_w = 1 − " + fmt(Tk, 6) + "/" + fmt(Tw, 6) + " ≈ " + f(v) + " % (Temperaturen in Kelvin!).");
+    return num(this.id, i, q, v, [(1 - tk / tw) * 100, Tk / Tw * 100, (Tw - Tk) / Tk * 100], "%", "η = 1 − T_k/T_w = 1 − " + fmt(Tk, 6) + " K / " + fmt(Tw, 6) + " K ≈ " + f(v) + " % (Temperaturen in Kelvin einsetzen!).");
   }
   const [ik, iw] = decode(spread(i - 105, 63), [7, 9]);
   const tk = [-15, -10, -5, 0, 5, 10, 15][ik], tw = 30 + iw * 5, Tk = tk + 273.15, Tw = tw + 273.15;
   const v = Tw / (Tw - Tk);
-  const q = "Welche maximale (Carnot-)Leistungszahl hat eine Wärmepumpe, die von " + tk + " °C auf " + tw + " °C pumpt?";
-  return num(this.id, i, q, v, [Tk / (Tw - Tk), 1 - Tk / Tw, tw / (tw - tk)], "", "ε = T_w/(T_w − T_k) = " + fmt(Tw, 6) + "/" + fmt(Tw - Tk) + " ≈ " + fmt(v) + ".");
+  const q = "Welche maximale (Carnot-)Leistungszahl hat eine Wärmepumpe, die von " + int(tk) + " °C auf " + tw + " °C pumpt?";
+  return num(this.id, i, q, v, [Tk / (Tw - Tk), 1 - Tk / Tw, tw / (tw - tk)], "", "ε = T_w/(T_w − T_k) = " + fmt(Tw, 6) + " K / " + fmt(Tw - Tk) + " K ≈ " + fmt(v) + " (Temperaturen in Kelvin).");
 } });
 
 gen({ id: "t-kelvin", f: "Thermodynamik", d: 1, sizes: [71, 2], make(i) {
@@ -522,7 +526,7 @@ gen({ id: "t-kelvin", f: "Thermodynamik", d: 1, sizes: [71, 2], make(i) {
   const f = x => fmt(x, 5);
   if (mode === 0) {
     const q = "Wie viel Kelvin sind " + int(t) + " °C?";
-    return num(this.id, i, q, T, [t - 273.15, t + 273, -t + 273.15, t + 237.15], "K", "T = ϑ + 273,15 K = " + f(T) + " K.", { fmt: f });
+    return num(this.id, i, q, T, [t - 273.15, t + 273, -t + 273.15, t + 237.15], "K", "T = ϑ + 273,15 = " + int(t) + " + 273,15 = " + f(T) + " K.", { fmt: f });
   }
   const q = "Wie viel Grad Celsius sind " + f(T) + " K?";
   return num(this.id, i, q, t, [T + 273.15, -t, t + 1, t - 10], "°C", "ϑ = T − 273,15 = " + int(t) + " °C.", { fmt: f });
@@ -532,7 +536,7 @@ gen({ id: "t-wirkungsgrad", f: "Thermodynamik", d: 1, sizes: [12, 15], make(i) {
   const [ip, ir] = decode(spread(i, 180), this.sizes);
   const Pz = [100, 200, 250, 400, 500, 800, 1000, 1500, 2000, 2500, 4000, 5000][ip], eta = 0.25 + ir * 0.05, Pa = Pz * eta;
   const q = "Eine Maschine nimmt " + int(Pz) + " W auf und gibt " + fmt(Pa) + " W Nutzleistung ab. Wie groß ist ihr Wirkungsgrad?";
-  return num(this.id, i, q, eta * 100, [Pz / Pa * 100, 100 - eta * 100, eta], "%", "η = P_ab/P_zu = " + fmt(Pa) + "/" + Pz + " = " + fmt(eta * 100) + " %.");
+  return num(this.id, i, q, eta * 100, [Pz / Pa * 100, 100 - eta * 100, eta], "%", "η = P_ab/P_zu = " + fmt(Pa) + " W / " + int(Pz) + " W = " + fmt(eta) + " = " + fmt(eta * 100) + " %.");
 } });
 
 // ===== Informatik =====
@@ -564,7 +568,7 @@ gen({ id: "i-bitop", f: "Informatik", d: 2, sizes: [16, 16, 3], make(i) {
   const q = "Was ergibt die bitweise Verknüpfung " + b4(a) + " " + name + " " + b4(b) + "?";
   const others = OPS.filter((_, k) => k !== o).map(([, g]) => b4(g(a, b)));
   return build(this.id, i, q, b4(v), others.concat([b4(~v & 15), b4(v ^ 1), b4(v ^ 8)]),
-    name === "AND" ? "AND: 1 nur, wo beide Bits 1 sind." : name === "OR" ? "OR: 1, wo mindestens ein Bit 1 ist." : "XOR: 1, wo die Bits verschieden sind.", [b4(v ^ 2), b4(v ^ 4)]);
+    b4(a) + " " + name + " " + b4(b) + " = " + b4(v) + ". " + (name === "AND" ? "AND: 1 nur, wo beide Bits 1 sind." : name === "OR" ? "OR: 1, wo mindestens ein Bit 1 ist." : "XOR: 1, wo die Bits verschieden sind."), [b4(v ^ 2), b4(v ^ 4)]);
 } });
 
 // Zufällige logische Ausdrücke in A und B, Antwort = Ausgangsspalte für AB = 00, 01, 10, 11
@@ -631,7 +635,7 @@ gen({ id: "i-shift", f: "Informatik", d: 2, sizes: [63, 2, 3], make(i) {
   const x = ix + 1, s = is + 1, v = dir ? x >> s : x << s;
   const q = "Was ergibt " + x + (dir ? " >> " : " << ") + s + " (bitweises Schieben, ganze Zahlen)?";
   return build(this.id, i, q, String(v), [String(dir ? x << s : x >> s), String(dir ? x >> (s + 1) : x << (s + 1)), String(dir ? Math.floor(x / s) : x * s), String(v + 1)],
-    (dir ? "Rechtsschieben um " + s + " = ganzzahlig durch 2" + sup(s) + " teilen" : "Linksschieben um " + s + " = mit 2" + sup(s) + " multiplizieren") + ": " + v + ".",
+    (dir ? "Rechtsschieben um " + s + " heißt ganzzahlig durch 2" + sup(s) + " teilen: ⌊" + x + "/" + (1 << s) + "⌋ = " + v : "Linksschieben um " + s + " heißt mit 2" + sup(s) + " multiplizieren: " + x + "·" + (1 << s) + " = " + v) + ".",
     [String(v + 2), String(v * 3 + 1), String(v ^ 1), String(x), String(x + s), String(v + 3)]);
 } });
 
@@ -705,7 +709,8 @@ gen({ id: "p-umrechnung", f: "Physik", d: 1, n: CONV_IDX.length, make(i) {
   const [ci, vi] = CONV_IDX[spread(i, CONV_IDX.length)];
   const c = CONV[ci], v = c.vals[vi], res = c.f(v);
   const q = "Wie viel " + c.to + " sind " + fmt(v, 4) + " " + c.from + "?";
-  return num(this.id, i, q, res, c.wrong(v), c.to.replace(/ \(.*\)$/, ""), c.e + " Ergebnis: " + fmt(res, 4) + ".", { sig: 4 });
+  const u = c.to.replace(/ \(.*\)$/, "");
+  return num(this.id, i, q, res, c.wrong(v), u, c.e + " " + fmt(v, 4) + " " + c.from + " = " + fmt(res, 4) + " " + u + ".", { sig: 4 });
 } });
 
 // ===== Tabellen: Allgemeinwissen (Hauptstädte, Periodensystem) =====
